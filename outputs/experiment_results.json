@@ -1,0 +1,70 @@
+{
+  "generated_at_utc": "2026-04-11T05:59:29.403930+00:00",
+  "experiment_id": "campaign_june_2024",
+  "hypotheses": {
+    "h0": "The purchase conversion rate for the test campaign equals that of the control (no effect).",
+    "h1": "The test campaign purchase conversion rate differs from control (two-sided)."
+  },
+  "primary_metric": "purchase_conversion_rate",
+  "aggregation": {
+    "control": {
+      "arm": "Control Campaign",
+      "successes": 15838,
+      "trials": 3102420,
+      "rate": 0.005105047027804102,
+      "total_spend_usd": 62100.0,
+      "total_purchases": 15838,
+      "cost_per_purchase": 3.9209496148503598,
+      "ctr": 0.08083915137215464
+    },
+    "treatment": {
+      "arm": "Test Campaign",
+      "successes": 19990,
+      "trials": 3118680,
+      "rate": 0.006409763104903357,
+      "total_spend_usd": 62100.0,
+      "total_purchases": 19990,
+      "cost_per_purchase": 3.1065532766383193,
+      "ctr": 0.09019200430951556
+    },
+    "primary_metric": "purchase_conversion_rate"
+  },
+  "statistical_test": {
+    "method": "two_proportion_z_test_pooled",
+    "alternative": "two-sided",
+    "alpha": 0.05,
+    "confidence_level": 0.95,
+    "control_successes": 15838,
+    "control_trials": 3102420,
+    "treatment_successes": 19990,
+    "treatment_trials": 3118680,
+    "control_rate": 0.005105047027804102,
+    "treatment_rate": 0.006409763104903357,
+    "rate_difference_treatment_minus_control": 0.001304716077099255,
+    "relative_uplift": 0.2555737625908745,
+    "z_statistic": 21.502780631374982,
+    "p_value": 0.0,
+    "p_value_scientific": "0.000000e+00",
+    "ci_difference_wald": {
+      "low": 0.0011858315157383381,
+      "high": 0.0014236006384601718
+    },
+    "cohen_h": 0.01727245660456378,
+    "pooled_rate": 0.005759110125219013,
+    "post_hoc_power_two_sided_approx": 1.0,
+    "mde_absolute_rate_difference_power_0.8": 0.0001699907252972742
+  },
+  "srm": {
+    "n_control": 3102420,
+    "n_treatment": 3118680,
+    "observed_control_share": 0.4986931571587018,
+    "expected_control_share": 0.5,
+    "absolute_share_deviation": 0.0013068428412981725,
+    "min_absolute_share_deviation_for_flag": 0.005,
+    "chi2_statistic": 42.498529199016254,
+    "p_value": 7.073539394127527e-11,
+    "flag_srm": false
+  },
+  "guardrails_passed": true,
+  "guardrail_failures": []
+}

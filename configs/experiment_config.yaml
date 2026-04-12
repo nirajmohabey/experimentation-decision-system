@@ -1,0 +1,74 @@
+# Experiment definition — edit for your study. All analysis reads from here.
+
+experiment_id: "campaign_june_2024"
+description: "Control vs test digital campaign; impression-level purchase conversion."
+
+hypotheses:
+  h0: "The purchase conversion rate for the test campaign equals that of the control (no effect)."
+  h1: "The test campaign purchase conversion rate differs from control (two-sided)."
+
+arms:
+  control_label: "Control Campaign"
+  treatment_label: "Test Campaign"
+
+metrics:
+  primary:
+    name: "purchase_conversion_rate"
+    numerator_column: "Purchased"
+    denominator_column: "Total Impressions"
+    definition: "Purchases divided by total impressions (impression-to-purchase)."
+  guardrails:
+    - name: "cost_per_purchase"
+      spend_column: "Spend (USD)"
+      purchases_column: "Purchased"
+      definition: "Total spend divided by total purchases (lower is better)."
+    - name: "click_through_rate"
+      numerator_column: "Website Click Through"
+      denominator_column: "Total Impressions"
+
+statistics:
+  alpha: 0.05
+  confidence_level: 0.95
+  alternative: "two-sided" # two-sided | larger | smaller (treatment vs control)
+
+success_criteria:
+  statistical:
+    require_primary_significant: true
+    alpha: 0.05
+  business:
+    min_relative_uplift_primary: 0.0   # require non-negative point estimate vs control
+    min_incremental_roi: 0.0           # (expected incremental revenue - incremental cost proxy) / experiment cost
+
+business_assumptions:
+  # Stated explicitly for ROI; adjust — not inferred from data.
+  revenue_per_purchase_usd: 89.0
+  # Optional: scale pooled results to a future period (e.g. monthly impressions). Null = use observed volume only.
+  future_impressions_if_rollout: null
+  # Incremental variable cost per purchase (fulfillment, payment fees) — subtracted from revenue for net.
+  variable_cost_per_purchase_usd: 12.0
+
+srm_check:
+  enabled: true
+  expected_control_share: 0.5
+  p_value_threshold: 0.001
+  min_absolute_share_deviation: 0.005   # require ≥0.5 pp from expected to flag
+  fail_rollout_if_srm_flag: true
+
+guardrail_policy:
+  # Treatment CPA must not exceed control CPA by more than this multiplicative factor.
+  max_cpa_ratio_treatment_vs_control: 1.5
+  skip_if_control_cpa_undefined: true
+
+decision_rules:
+  rollout:
+    require_primary_significant: true
+    require_positive_point_estimate: true
+    require_guardrails_ok: true
+    min_net_roi_vs_experiment_spend: 0.0
+  rollback:
+    require_primary_significant: true
+    require_negative_point_estimate: true
+  hold:
+    default: true
+
+random_seed: 42

@@ -1,0 +1,24 @@
+{
+  "generated_at_utc": "2026-04-11T05:59:29.403930+00:00",
+  "experiment_id": "campaign_june_2024",
+  "decision": "rollout",
+  "rationale": [
+    "Primary significant uplift, guardrails OK, ROI rule satisfied \u2192 rollout."
+  ],
+  "business_impact": {
+    "experiment_total_spend_usd": 124200.0,
+    "incremental_purchases_vs_control_counterfactual": 4068.991935327904,
+    "expected_incremental_net_revenue_usd": 313312.3790202486,
+    "net_vs_experiment_spend_usd": 189112.3790202486,
+    "roi_vs_experiment_spend": 1.5226439534641594,
+    "assumptions": {
+      "revenue_per_purchase_usd": 89.0,
+      "variable_cost_per_purchase_usd": 12.0,
+      "counterfactual": "treatment arm impressions at control conversion rate",
+      "scale_applied": 1.0
+    }
+  },
+  "primary_p_value": 0.0,
+  "primary_p_value_scientific": "0.000000e+00",
+  "primary_significant_at_alpha": true
+}
