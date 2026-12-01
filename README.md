@@ -1,6 +1,6 @@
 # Experimentation Decision System
 
-Production-style pipeline: **daily campaign aggregates → pooled proportion inference → guardrails → explicit rollout decision → JSON artifacts**.
+Compare campaign variants using daily aggregates. The report shows the estimated lift and whether the experiment meets the rollout criteria.
 
 ## 1. Executive summary
 
