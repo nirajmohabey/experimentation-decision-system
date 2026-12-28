@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-04-11T05:59:29.403930+00:00",
+  "generated_at_utc": "2026-12-28T06:19:10.140887+00:00",
   "experiment_id": "campaign_june_2024",
   "decision": "rollout",
   "rationale": [
@@ -18,7 +18,7 @@
       "scale_applied": 1.0
     }
   },
-  "primary_p_value": 0.0,
-  "primary_p_value_scientific": "0.000000e+00",
+  "primary_p_value": 1.466336675234752e-102,
+  "primary_p_value_scientific": "1.466337e-102",
   "primary_significant_at_alpha": true
 }

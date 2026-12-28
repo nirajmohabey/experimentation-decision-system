@@ -171,9 +171,9 @@ def main() -> int:
     er_path = args.out_dir / "experiment_results.json"
     ds_path = args.out_dir / "decision_summary.json"
     with open(er_path, "w", encoding="utf-8") as f:
-        json.dump(experiment_results, f, indent=2)
+        json.dump(experiment_results, f, indent=2, allow_nan=False)
     with open(ds_path, "w", encoding="utf-8") as f:
-        json.dump(decision_summary, f, indent=2)
+        json.dump(decision_summary, f, indent=2, allow_nan=False)
 
     row = {
         "experiment_id": config["experiment_id"],

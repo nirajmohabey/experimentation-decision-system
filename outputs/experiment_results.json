@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-04-11T05:59:29.403930+00:00",
+  "generated_at_utc": "2026-12-28T06:19:10.140887+00:00",
   "experiment_id": "campaign_june_2024",
   "hypotheses": {
     "h0": "The purchase conversion rate for the test campaign equals that of the control (no effect).",
@@ -43,8 +43,8 @@
     "rate_difference_treatment_minus_control": 0.001304716077099255,
     "relative_uplift": 0.2555737625908745,
     "z_statistic": 21.502780631374982,
-    "p_value": 0.0,
-    "p_value_scientific": "0.000000e+00",
+    "p_value": 1.466336675234752e-102,
+    "p_value_scientific": "1.466337e-102",
     "ci_difference_wald": {
       "low": 0.0011858315157383381,
       "high": 0.0014236006384601718
@@ -52,7 +52,7 @@
     "cohen_h": 0.01727245660456378,
     "pooled_rate": 0.005759110125219013,
     "post_hoc_power_two_sided_approx": 1.0,
-    "mde_absolute_rate_difference_power_0.8": 0.0001699907252972742
+    "mde_absolute_rate_difference_power_0.8": 0.00016999072529727422
   },
   "srm": {
     "n_control": 3102420,

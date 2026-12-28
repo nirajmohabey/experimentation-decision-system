@@ -48,7 +48,7 @@ Semantics and limitations of aggregation (including synthetic/teaching provenanc
 |--------|--------|
 | **H₀ / H₁** | Equality of two binomial proportions (two-sided by default); configurable in YAML. |
 | **Test statistic** | Pooled two-proportion z-test (standard large-sample test). |
-| **p-value** | From normal CDF; reported also as `p_value_scientific` when floats round in JSON. |
+| **p-value** | Normal tail probability, also exported in scientific notation. |
 | **CI for \(p_T - p_C\)** | Wald interval (unpooled SE). |
 | **Effect size** | Cohen’s *h* on proportions. |
 | **Power / MDE** | Normal approximation; post-hoc power for observed effect; MDE at power = 0.8. |
@@ -88,7 +88,8 @@ Re-run after changing `configs/experiment_config.yaml`; inspect `outputs/decisio
 - **Independence:** Day-level rows may correlate; ideal analysis uses **unit-level** assignment and hierarchical or clustered errors.
 - **Multiple metrics:** No multiplicity correction across many outcomes; guardrails are limited to CPA + SRM as configured.
 - **Causality:** Pooled campaign aggregates are weaker than logged randomization at user level.
-- **p-values:** Extremely small p-values may display as `0.0` in JSON; use `p_value_scientific`.
+- The upper tail uses the normal survival function. The bundled result is about 1.47 × 10⁻¹⁰². Both JSON fields use floating-point precision. Relative uplift is null if the control rate is zero.
+- A false requirement skips its check. With both rollback requirements disabled the rollback rule is inactive. Disabling only the negative-direction check allows a significant positive effect to trigger rollback.
 
 ## Repository layout
 

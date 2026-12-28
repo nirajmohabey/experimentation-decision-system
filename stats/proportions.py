@@ -17,7 +17,7 @@ class TwoProportionResult:
     control_rate: float
     treatment_rate: float
     rate_difference: float
-    relative_uplift: float
+    relative_uplift: float | None
     z_statistic: float
     p_value: float
     pooled_rate: float
@@ -55,7 +55,7 @@ def two_proportion_z_test(
     p_c = x_control / n_control
     p_t = x_treatment / n_treatment
     diff = p_t - p_c
-    rel = (diff / p_c) if p_c > 0 else float("inf") if diff > 0 else 0.0
+    rel = (diff / p_c) if p_c > 0 else None
 
     p_pool = (x_control + x_treatment) / (n_control + n_treatment)
     se = math.sqrt(p_pool * (1.0 - p_pool) * (1.0 / n_control + 1.0 / n_treatment))
@@ -65,11 +65,13 @@ def two_proportion_z_test(
         z = diff / se
 
     if alternative == "two-sided":
-        p_value = 2.0 * (1.0 - stats.norm.cdf(abs(z)))
+        p_value = 2.0 * stats.norm.sf(abs(z))
     elif alternative == "larger":
-        p_value = 1.0 - stats.norm.cdf(z)
-    else:
+        p_value = stats.norm.sf(z)
+    elif alternative == "smaller":
         p_value = stats.norm.cdf(z)
+    else:
+        raise ValueError("Expected two-sided, larger or smaller")
 
     p_value = min(max(p_value, 0.0), 1.0)
 

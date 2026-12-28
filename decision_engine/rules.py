@@ -101,68 +101,44 @@ def decide(
     srm: dict[str, Any] | None,
     config: dict[str, Any],
 ) -> tuple[Decision, list[str]]:
+    """Check rollback first, then rollout, otherwise hold.
+
+    A disabled requirement imposes no condition. Rollback needs at least one
+    active trigger so an omitted or fully disabled policy cannot match every run.
     """
-    Priority: rollback → rollout → hold.
-    """
-    rationale: list[str] = []
     sig = p_value < alpha
-    dr = rules
-
-    rollback_cfg = dr.get("rollback", {})
+    rollback_cfg = rules.get("rollback", {})
+    require_sig = rollback_cfg.get("require_primary_significant", True)
+    require_negative = rollback_cfg.get("require_negative_point_estimate", True)
     if (
-        rollback_cfg.get("require_primary_significant", False)
-        and sig
-        and rollback_cfg.get("require_negative_point_estimate", False)
-        and rate_difference < 0
+        rollback_cfg
+        and (require_sig or require_negative)
+        and (not require_sig or sig)
+        and (not require_negative or rate_difference < 0)
     ):
-        rationale.append("Significant negative effect on primary metric → rollback.")
-        return "rollback", rationale
+        if require_sig and require_negative:
+            return "rollback", ["Significant negative effect on primary metric → rollback."]
+        trigger = "Statistically significant effect" if require_sig else "Negative point estimate"
+        return "rollback", [f"{trigger} meets the configured rollback rule."]
 
-    rollout_cfg = dr.get("rollout", {})
-    roi_ok = True
+    rollout_cfg = rules.get("rollout", {})
+    blockers: list[str] = []
+    if rollout_cfg.get("require_primary_significant", True) and not sig:
+        blockers.append("Primary not significant at alpha → hold.")
+    if rollout_cfg.get("require_positive_point_estimate", True) and not rate_difference > 0:
+        blockers.append("Primary point estimate is not positive → hold.")
+    if rollout_cfg.get("require_guardrails_ok", True) and not guardrails_ok:
+        blockers.append("Required guardrails failed → hold.")
+    if srm and srm.get("flag_srm") and config.get("srm_check", {}).get("fail_rollout_if_srm_flag", True):
+        blockers.append("SRM flagged → hold.")
+
     roi = business.roi_vs_experiment_spend
-    min_r = float(rollout_cfg.get("min_net_roi_vs_experiment_spend", 0.0))
-    if roi is not None:
-        roi_ok = roi >= min_r
-    else:
-        roi_ok = min_r <= 0
-
-    srm_blocks = False
-    srm_cfg = config.get("srm_check", {})
-    if (
-        srm
-        and srm.get("flag_srm")
-        and srm_cfg.get("fail_rollout_if_srm_flag", True)
-    ):
-        srm_blocks = True
-
-    if (
-        rollout_cfg.get("require_primary_significant", True)
-        and sig
-        and rollout_cfg.get("require_positive_point_estimate", True)
-        and rate_difference > 0
-        and (not rollout_cfg.get("require_guardrails_ok", True) or guardrails_ok)
-        and not srm_blocks
-        and roi_ok
-    ):
-        rationale.append("Primary significant uplift, guardrails OK, ROI rule satisfied → rollout.")
-        return "rollout", rationale
-
-    if sig and rate_difference > 0 and not guardrails_ok:
-        rationale.append("Uplift significant but guardrails failed → hold.")
-        return "hold", rationale
-    if sig and rate_difference > 0 and srm_blocks:
-        rationale.append("Uplift significant but SRM flagged → hold.")
-        return "hold", rationale
-    if sig and rate_difference > 0 and not roi_ok:
-        rationale.append("Uplift significant but ROI below threshold → hold.")
-        return "hold", rationale
-    if not sig:
-        rationale.append("Primary not significant at alpha → hold.")
-        return "hold", rationale
-    if rate_difference <= 0 and not sig:
-        rationale.append("No significant effect; point estimate not positive → hold.")
-        return "hold", rationale
-
-    rationale.append("Default hold.")
-    return "hold", rationale
+    threshold = float(rollout_cfg.get("min_net_roi_vs_experiment_spend", min_roi))
+    roi_ok = roi >= threshold if roi is not None else threshold <= 0
+    if not roi_ok:
+        blockers.append("ROI requirement unmet → hold.")
+    if blockers:
+        return "hold", blockers
+    if sig and rate_difference > 0 and guardrails_ok:
+        return "rollout", ["Primary significant uplift, guardrails OK, ROI rule satisfied → rollout."]
+    return "rollout", ["All enabled rollout requirements are satisfied."]
