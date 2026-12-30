@@ -11,6 +11,7 @@ Decision = Literal["rollout", "hold", "rollback"]
 @dataclass(frozen=True)
 class BusinessImpact:
     experiment_total_spend_usd: float
+    comparison_spend_usd: float
     incremental_purchases_vs_control_counterfactual: float
     expected_incremental_net_revenue_usd: float
     net_vs_experiment_spend_usd: float
@@ -32,7 +33,8 @@ def compute_business_impact(
     """
     Counterfactual: had treatment impressions converted at control rate,
     we would expect p_c * n_t purchases; observed x_t → incremental purchases.
-    Scales to future_impressions_if_rollout / n_t if set (proportional).
+    Scales revenue and spend to future_impressions_if_rollout / n_t if set (proportional),
+    so a longer rollout does not raise the ROI by itself.
     """
     p_c = x_c / n_c if n_c else 0.0
     expected_under_control = p_c * n_t
@@ -47,11 +49,13 @@ def compute_business_impact(
     expected_incremental_net_revenue = incremental_scaled * net_per
 
     experiment_spend = spend_control + spend_treatment
-    net_vs_spend = expected_incremental_net_revenue - experiment_spend
-    roi = (net_vs_spend / experiment_spend) if experiment_spend > 0 else None
+    comparison_spend = experiment_spend * scale
+    net_vs_spend = expected_incremental_net_revenue - comparison_spend
+    roi = (net_vs_spend / comparison_spend) if comparison_spend > 0 else None
 
     return BusinessImpact(
         experiment_total_spend_usd=experiment_spend,
+        comparison_spend_usd=float(comparison_spend),
         incremental_purchases_vs_control_counterfactual=float(incremental_scaled),
         expected_incremental_net_revenue_usd=float(expected_incremental_net_revenue),
         net_vs_experiment_spend_usd=float(net_vs_spend),
@@ -61,6 +65,7 @@ def compute_business_impact(
             "variable_cost_per_purchase_usd": variable_cost_per_purchase,
             "counterfactual": "treatment arm impressions at control conversion rate",
             "scale_applied": scale,
+            "scale_applies_to": "incremental purchases and spend",
         },
     )
 
@@ -100,20 +105,26 @@ def decide(
     rules: dict[str, Any],
     srm: dict[str, Any] | None,
     config: dict[str, Any],
+    harm_p_value: float | None = None,
 ) -> tuple[Decision, list[str]]:
     """Check rollback first, then rollout, otherwise hold.
 
     A disabled requirement imposes no condition. Rollback needs at least one
     active trigger so an omitted or fully disabled policy cannot match every run.
+
+    A one-sided test for a gain gives a p-value near 1 when the change does harm, so
+    rollback needs ``harm_p_value``, from a test that can see harm. It defaults to
+    ``p_value``, which is right for a two-sided test.
     """
     sig = p_value < alpha
+    harm_sig = (p_value if harm_p_value is None else harm_p_value) < alpha
     rollback_cfg = rules.get("rollback", {})
     require_sig = rollback_cfg.get("require_primary_significant", True)
     require_negative = rollback_cfg.get("require_negative_point_estimate", True)
     if (
         rollback_cfg
         and (require_sig or require_negative)
-        and (not require_sig or sig)
+        and (not require_sig or (harm_sig if require_negative else sig or harm_sig))
         and (not require_negative or rate_difference < 0)
     ):
         if require_sig and require_negative:

@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-28T06:19:10.140887+00:00",
+  "generated_at_utc": "2026-12-30T01:55:11.977240+00:00",
   "experiment_id": "campaign_june_2024",
   "hypotheses": {
     "h0": "The purchase conversion rate for the test campaign equals that of the control (no effect).",
@@ -29,7 +29,26 @@
     },
     "primary_metric": "purchase_conversion_rate"
   },
+  "decision_test": {
+    "method": "day_level_ratio_test",
+    "alternative": "two-sided",
+    "alpha": 0.05,
+    "confidence_level": 0.95,
+    "days_control": 30,
+    "days_treatment": 30,
+    "rate_difference_treatment_minus_control": 0.001304716077099255,
+    "standard_error": 0.0013523752354264187,
+    "t_statistic": 0.9647589240924422,
+    "degrees_of_freedom": 56.93763006013177,
+    "p_value": 0.3387454367231872,
+    "harm_p_value": 0.3387454367231872,
+    "ci_difference": {
+      "low": -0.0014034329116258877,
+      "high": 0.004012865065824397
+    }
+  },
   "statistical_test": {
+    "note": "Comparison only. Treats impressions as independent, which daily totals do not support.",
     "method": "two_proportion_z_test_pooled",
     "alternative": "two-sided",
     "alpha": 0.05,

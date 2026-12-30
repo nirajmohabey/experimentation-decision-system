@@ -4,7 +4,7 @@ Compare campaign variants using daily aggregates. The report shows the estimated
 
 ## 1. Executive summary
 
-This repository implements a **reproducible A/B analysis** with a **pooled two-proportion z-test**, Wald confidence intervals for the rate difference, effect size (Cohen’s *h*), post-hoc power and MDE (normal approximation), **SRM screening** on impression allocation, **CPA guardrails**, and a **rule-based decision** (`rollout` / `hold` / `rollback`) tied to statistical results and stated business assumptions.
+This repository implements a **reproducible A/B analysis**. A **day-level ratio test** drives the decision, and a pooled two-proportion z-test is reported beside it for comparison. It also reports confidence intervals for the rate difference, effect size (Cohen’s *h*), post-hoc power and MDE (normal approximation), **SRM screening** on impression allocation, **CPA guardrails**, and a **rule-based decision** (`rollout` / `hold` / `rollback`) tied to statistical results and stated business assumptions.
 
 Run: `python scripts/run_pipeline.py` → writes `outputs/experiment_results.json`, `outputs/decision_summary.json`, and `outputs/summary_table.csv`.
 
@@ -21,7 +21,8 @@ pipeline/aggregate.py     (arm-level sums)
        ↓
 pipeline/srm.py         (optional split check)
        ↓
-stats/proportions.py    (z-test, CI, Cohen's h)
+stats/clustered.py      (day-level test and CI, used for the decision)
+stats/proportions.py    (pooled z-test, CI, Cohen's h, for comparison)
 stats/power.py          (post-hoc power, MDE @ 80%)
        ↓
 decision_engine/rules.py (ROI + guardrails + decision)
@@ -40,26 +41,27 @@ outputs/*.json, summary_table.csv
 
 Semantics and limitations of aggregation (including synthetic/teaching provenance) are documented in **`data/DGP.md`**.
 
-**Important:** Pooled analysis treats impressions as **Bernoulli trials**. Real display experiments often need **user-level** randomization, **cluster-robust** errors (e.g. by day), and **pre-registration**; those are not modeled here by default.
+**Important:** The data is daily totals, so the **day** is the unit of analysis, not the impression. Real display experiments also need **user-level** randomization and **pre-registration**, which daily totals cannot provide.
 
 ## 5. Statistical methodology
 
 | Output | Method |
 |--------|--------|
 | **H₀ / H₁** | Equality of two binomial proportions (two-sided by default); configurable in YAML. |
-| **Test statistic** | Pooled two-proportion z-test (standard large-sample test). |
-| **p-value** | Normal tail probability, also exported in scientific notation. |
-| **CI for \(p_T - p_C\)** | Wald interval (unpooled SE). |
+| **Decision test** | Day-level ratio test. Each arm's error comes from how its days depart from its overall rate (delta method), with Welch degrees of freedom. |
+| **Comparison test** | Pooled two-proportion z-test. It assumes independent impressions and is not used for the decision. |
+| **p-value** | `primary_p_value` is the day-level p-value. The pooled one is exported as `pooled_z_test_p_value_for_comparison`. |
+| **CI for \(p_T - p_C\)** | Day-level t interval for the decision. The pooled Wald interval sits in the comparison section. |
 | **Effect size** | Cohen’s *h* on proportions. |
-| **Power / MDE** | Normal approximation; post-hoc power for observed effect; MDE at power = 0.8. |
+| **Power / MDE** | Comparison section only, under the independent-impression assumption. Normal approximation; post-hoc power for observed effect; MDE at power = 0.8. |
 
-**Validation:** `pytest` checks z-statistic and p-value against `statsmodels.stats.proportion.proportions_ztest` on reference and live aggregates (`tests/test_stats.py`).
+**Validation:** `pytest` checks z-statistic and p-value against `statsmodels.stats.proportion.proportions_ztest` on reference and live aggregates (`tests/test_stats.py`). `tests/test_clustered.py` checks the day-level test against Welch's t-test and simulates experiments with no real effect: the day-level test stays near its 5% false alarm rate while the pooled test fires in most of them.
 
 ## 6. Decision logic
 
 Order of evaluation (`decision_engine/rules.py`):
 
-1. **Rollback:** primary significant **and** treatment rate **below** control (harm).
+1. **Rollback:** harm is significant **and** the treatment rate is **below** control. A two-sided test covers both directions. With a one-sided `alternative`, a separate test for harm is run.
 2. **Rollout:** primary significant, positive point estimate on primary, CPA guardrail satisfied, SRM policy not blocking, ROI vs experiment spend ≥ configured minimum (default 0).
 3. **Hold:** default (includes non-significant results, significant uplift blocked by guardrails/SRM/ROI).
 
@@ -72,23 +74,23 @@ Order of evaluation (`decision_engine/rules.py`):
 - **Experiment cost:** sum of daily `Spend (USD)` across arms.
 - **Incremental purchases (counterfactual):** treatment purchases minus expected purchases if treatment impressions had converted at the **control** rate (transparent, conservative storytelling for “uplift” at observed volume).
 - **Expected incremental net revenue:** incremental purchases × (`revenue_per_purchase_usd` − `variable_cost_per_purchase_usd`) from config.
-- **Net vs experiment spend** and **ROI** vs total experiment spend.
+- **Net vs experiment spend** and **ROI** vs total experiment spend. With `future_impressions_if_rollout`, purchases and spend are scaled together, so the horizon alone does not change the ROI.
 
 All dollar assumptions are **explicit in YAML**; they are **not** estimated from the experiment.
 
 ## 8. Results (current run, illustrative)
 
-On the bundled CSV (June 2024 aggregates), the pipeline typically finds a **statistically significant** lift on purchase conversion, **passes** CPA guardrails (treatment CPA lower than control in this dataset), **does not flag** SRM under the deviation gate, and returns **`rollout`** under default rules—**conditional on** the configured revenue and cost per purchase.
+On the bundled CSV (June 2024 aggregates) the test arm converts at 0.641% against 0.511%. Daily rates swing far more than that gap, so the day-level test gives p = 0.34 with a 95% interval of -0.14 to +0.40 percentage points. The decision is **`hold`**. The pooled z-test on the same totals gives p of about 1.5 × 10⁻¹⁰², and earlier versions returned `rollout` from it. CPA guardrails pass and SRM is not flagged.
 
 Re-run after changing `configs/experiment_config.yaml`; inspect `outputs/decision_summary.json` for the exact decision and rationale.
 
 ## 9. Limitations
 
 - **Data:** Original dataset was for an exercise; do not treat conclusions as real-world truth.
-- **Independence:** Day-level rows may correlate; ideal analysis uses **unit-level** assignment and hierarchical or clustered errors.
+- **Independence:** Days are treated as independent of each other. Neighbouring days can still be related, and 30 days per arm is a small sample. **Unit-level** assignment logs would be better.
 - **Multiple metrics:** No multiplicity correction across many outcomes; guardrails are limited to CPA + SRM as configured.
 - **Causality:** Pooled campaign aggregates are weaker than logged randomization at user level.
-- The upper tail uses the normal survival function. The bundled result is about 1.47 × 10⁻¹⁰². Both JSON fields use floating-point precision. Relative uplift is null if the control rate is zero.
+- The upper tail uses the normal survival function. For the bundled data the pooled p-value is about 1.47 × 10⁻¹⁰². Both JSON fields use floating-point precision. Relative uplift is null if the control rate is zero.
 - A false requirement skips its check. With both rollback requirements disabled the rollback rule is inactive. Disabling only the negative-direction check allows a significant positive effect to trigger rollback.
 
 ## Repository layout
