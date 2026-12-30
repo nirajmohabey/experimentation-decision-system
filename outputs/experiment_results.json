@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-30T01:06:47.915758+00:00",
+  "generated_at_utc": "2026-12-30T01:55:11.977240+00:00",
   "experiment_id": "campaign_june_2024",
   "hypotheses": {
     "h0": "The purchase conversion rate for the test campaign equals that of the control (no effect).",
@@ -41,6 +41,7 @@
     "t_statistic": 0.9647589240924422,
     "degrees_of_freedom": 56.93763006013177,
     "p_value": 0.3387454367231872,
+    "harm_p_value": 0.3387454367231872,
     "ci_difference": {
       "low": -0.0014034329116258877,
       "high": 0.004012865065824397

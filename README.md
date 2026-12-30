@@ -61,7 +61,7 @@ Semantics and limitations of aggregation (including synthetic/teaching provenanc
 
 Order of evaluation (`decision_engine/rules.py`):
 
-1. **Rollback:** primary significant **and** treatment rate **below** control (harm).
+1. **Rollback:** harm is significant **and** the treatment rate is **below** control. A two-sided test covers both directions. With a one-sided `alternative`, a separate test for harm is run.
 2. **Rollout:** primary significant, positive point estimate on primary, CPA guardrail satisfied, SRM policy not blocking, ROI vs experiment spend ≥ configured minimum (default 0).
 3. **Hold:** default (includes non-significant results, significant uplift blocked by guardrails/SRM/ROI).
 
@@ -74,7 +74,7 @@ Order of evaluation (`decision_engine/rules.py`):
 - **Experiment cost:** sum of daily `Spend (USD)` across arms.
 - **Incremental purchases (counterfactual):** treatment purchases minus expected purchases if treatment impressions had converted at the **control** rate (transparent, conservative storytelling for “uplift” at observed volume).
 - **Expected incremental net revenue:** incremental purchases × (`revenue_per_purchase_usd` − `variable_cost_per_purchase_usd`) from config.
-- **Net vs experiment spend** and **ROI** vs total experiment spend.
+- **Net vs experiment spend** and **ROI** vs total experiment spend. With `future_impressions_if_rollout`, purchases and spend are scaled together, so the horizon alone does not change the ROI.
 
 All dollar assumptions are **explicit in YAML**; they are **not** estimated from the experiment.
 

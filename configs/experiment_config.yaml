@@ -22,7 +22,7 @@ metrics:
       spend_column: "Spend (USD)"
       purchases_column: "Purchased"
       definition: "Total spend divided by total purchases (lower is better)."
-    - name: "click_through_rate"
+    - name: "click_through_rate" # Reported only. No rule checks it.
       numerator_column: "Website Click Through"
       denominator_column: "Total Impressions"
 
@@ -31,18 +31,10 @@ statistics:
   confidence_level: 0.95
   alternative: "two-sided" # two-sided | larger | smaller (treatment vs control)
 
-success_criteria:
-  statistical:
-    require_primary_significant: true
-    alpha: 0.05
-  business:
-    min_relative_uplift_primary: 0.0   # require non-negative point estimate vs control
-    min_incremental_roi: 0.0           # (expected incremental revenue - incremental cost proxy) / experiment cost
-
 business_assumptions:
   # Stated explicitly for ROI; adjust — not inferred from data.
   revenue_per_purchase_usd: 89.0
-  # Optional: scale pooled results to a future period (e.g. monthly impressions). Null = use observed volume only.
+  # Optional: scale purchases and spend to a future period (e.g. monthly impressions). Null = use observed volume only.
   future_impressions_if_rollout: null
   # Incremental variable cost per purchase (fulfillment, payment fees) — subtracted from revenue for net.
   variable_cost_per_purchase_usd: 12.0
@@ -68,7 +60,3 @@ decision_rules:
   rollback:
     require_primary_significant: true
     require_negative_point_estimate: true
-  hold:
-    default: true
-
-random_seed: 42

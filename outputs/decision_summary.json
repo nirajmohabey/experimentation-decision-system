@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-30T01:06:47.915758+00:00",
+  "generated_at_utc": "2026-12-30T01:55:11.977240+00:00",
   "experiment_id": "campaign_june_2024",
   "decision": "hold",
   "rationale": [
@@ -7,6 +7,7 @@
   ],
   "business_impact": {
     "experiment_total_spend_usd": 124200.0,
+    "comparison_spend_usd": 124200.0,
     "incremental_purchases_vs_control_counterfactual": 4068.991935327904,
     "expected_incremental_net_revenue_usd": 313312.3790202486,
     "net_vs_experiment_spend_usd": 189112.3790202486,
@@ -15,7 +16,8 @@
       "revenue_per_purchase_usd": 89.0,
       "variable_cost_per_purchase_usd": 12.0,
       "counterfactual": "treatment arm impressions at control conversion rate",
-      "scale_applied": 1.0
+      "scale_applied": 1.0,
+      "scale_applies_to": "incremental purchases and spend"
     }
   },
   "primary_p_value": 0.3387454367231872,

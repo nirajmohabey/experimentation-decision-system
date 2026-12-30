@@ -73,13 +73,15 @@ def main() -> int:
         return df.loc[df["Campaign Name"] == arm, primary[column]].to_numpy(dtype=float)
 
     arms = config["arms"]
-    by_day = day_level_ratio_test(
-        daily(arms["control_label"], "numerator_column"),
-        daily(arms["control_label"], "denominator_column"),
-        daily(arms["treatment_label"], "numerator_column"),
-        daily(arms["treatment_label"], "denominator_column"),
-        alternative=alt,
-        confidence_level=cl,
+    totals = [
+        daily(arms[label], column)
+        for label in ("control_label", "treatment_label")
+        for column in ("numerator_column", "denominator_column")
+    ]
+    by_day = day_level_ratio_test(*totals, alternative=alt, confidence_level=cl)
+    # A one-sided test for a gain cannot see harm, so rollback gets its own test.
+    harm_p_value = (
+        by_day.p_value if alt == "two-sided" else day_level_ratio_test(*totals, alternative="smaller").p_value
     )
     h_effect = cohen_h(test.control_rate, test.treatment_rate)
 
@@ -127,6 +129,7 @@ def main() -> int:
         config["decision_rules"],
         srm,
         config,
+        harm_p_value=harm_p_value,
     )
 
     if guard_reasons:
@@ -150,6 +153,7 @@ def main() -> int:
             "t_statistic": by_day.t_statistic,
             "degrees_of_freedom": by_day.degrees_of_freedom,
             "p_value": by_day.p_value,
+            "harm_p_value": harm_p_value,
             "ci_difference": {"low": by_day.ci_low, "high": by_day.ci_high},
         },
         "statistical_test": {
@@ -187,6 +191,7 @@ def main() -> int:
         "rationale": rationale,
         "business_impact": {
             "experiment_total_spend_usd": business.experiment_total_spend_usd,
+            "comparison_spend_usd": business.comparison_spend_usd,
             "incremental_purchases_vs_control_counterfactual": business.incremental_purchases_vs_control_counterfactual,
             "expected_incremental_net_revenue_usd": business.expected_incremental_net_revenue_usd,
             "net_vs_experiment_spend_usd": business.net_vs_experiment_spend_usd,
@@ -216,7 +221,7 @@ def main() -> int:
         "ci_high": by_day.ci_high,
         "relative_uplift": test.relative_uplift,
         "net_vs_experiment_spend_usd": business.net_vs_experiment_spend_usd,
-        "roi_vs_experiment_spend": business.roi_vs_experiment_spend or "",
+        "roi_vs_experiment_spend": "" if business.roi_vs_experiment_spend is None else business.roi_vs_experiment_spend,
     }
     pd.DataFrame([row]).to_csv(args.out_dir / "summary_table.csv", index=False)
 
