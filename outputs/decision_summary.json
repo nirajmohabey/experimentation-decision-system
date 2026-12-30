@@ -1,9 +1,9 @@
 {
-  "generated_at_utc": "2026-12-28T06:19:10.140887+00:00",
+  "generated_at_utc": "2026-12-30T01:06:47.915758+00:00",
   "experiment_id": "campaign_june_2024",
-  "decision": "rollout",
+  "decision": "hold",
   "rationale": [
-    "Primary significant uplift, guardrails OK, ROI rule satisfied \u2192 rollout."
+    "Primary not significant at alpha \u2192 hold."
   ],
   "business_impact": {
     "experiment_total_spend_usd": 124200.0,
@@ -18,7 +18,7 @@
       "scale_applied": 1.0
     }
   },
-  "primary_p_value": 1.466336675234752e-102,
-  "primary_p_value_scientific": "1.466337e-102",
-  "primary_significant_at_alpha": true
+  "primary_p_value": 0.3387454367231872,
+  "primary_significant_at_alpha": false,
+  "pooled_z_test_p_value_for_comparison": 1.466336675234752e-102
 }

@@ -27,6 +27,7 @@ from decision_engine.rules import (
 )
 from pipeline.aggregate import aggregate_arm, build_experiment_summary, load_config, load_daily_data
 from pipeline.srm import srm_chisquare
+from stats.clustered import day_level_ratio_test
 from stats.power import mde_absolute_difference, post_hoc_power_two_proportion
 from stats.proportions import cohen_h, difference_confidence_interval, two_proportion_z_test
 
@@ -66,6 +67,20 @@ def main() -> int:
 
     test = two_proportion_z_test(xc, nc, xt, nt, alternative=alt)
     ci_low, ci_high = difference_confidence_interval(xc, nc, xt, nt, confidence_level=cl)
+    primary = config["metrics"]["primary"]
+
+    def daily(arm: str, column: str):
+        return df.loc[df["Campaign Name"] == arm, primary[column]].to_numpy(dtype=float)
+
+    arms = config["arms"]
+    by_day = day_level_ratio_test(
+        daily(arms["control_label"], "numerator_column"),
+        daily(arms["control_label"], "denominator_column"),
+        daily(arms["treatment_label"], "numerator_column"),
+        daily(arms["treatment_label"], "denominator_column"),
+        alternative=alt,
+        confidence_level=cl,
+    )
     h_effect = cohen_h(test.control_rate, test.treatment_rate)
 
     p_pool = (xc + xt) / (nc + nt)
@@ -101,8 +116,9 @@ def main() -> int:
     )
 
     guard_ok, guard_reasons = guardrails_pass(summary, config)
+    # The day-level test decides. The pooled test is reported for comparison only.
     decision, rationale = decide(
-        test.p_value,
+        by_day.p_value,
         alpha,
         test.rate_difference,
         guard_ok,
@@ -122,7 +138,22 @@ def main() -> int:
         "hypotheses": config["hypotheses"],
         "primary_metric": summary["primary_metric"],
         "aggregation": summary,
+        "decision_test": {
+            "method": "day_level_ratio_test",
+            "alternative": alt,
+            "alpha": alpha,
+            "confidence_level": cl,
+            "days_control": by_day.n_days_control,
+            "days_treatment": by_day.n_days_treatment,
+            "rate_difference_treatment_minus_control": by_day.rate_difference,
+            "standard_error": by_day.standard_error,
+            "t_statistic": by_day.t_statistic,
+            "degrees_of_freedom": by_day.degrees_of_freedom,
+            "p_value": by_day.p_value,
+            "ci_difference": {"low": by_day.ci_low, "high": by_day.ci_high},
+        },
         "statistical_test": {
+            "note": "Comparison only. Treats impressions as independent, which daily totals do not support.",
             "method": "two_proportion_z_test_pooled",
             "alternative": alt,
             "alpha": alpha,
@@ -162,9 +193,9 @@ def main() -> int:
             "roi_vs_experiment_spend": business.roi_vs_experiment_spend,
             "assumptions": business.assumptions,
         },
-        "primary_p_value": float(test.p_value),
-        "primary_p_value_scientific": f"{test.p_value:.6e}",
-        "primary_significant_at_alpha": bool(test.p_value < alpha),
+        "primary_p_value": by_day.p_value,
+        "primary_significant_at_alpha": bool(by_day.p_value < alpha),
+        "pooled_z_test_p_value_for_comparison": float(test.p_value),
     }
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -180,9 +211,9 @@ def main() -> int:
         "decision": decision,
         "control_rate": test.control_rate,
         "treatment_rate": test.treatment_rate,
-        "p_value": test.p_value,
-        "ci_low": ci_low,
-        "ci_high": ci_high,
+        "p_value": by_day.p_value,
+        "ci_low": by_day.ci_low,
+        "ci_high": by_day.ci_high,
         "relative_uplift": test.relative_uplift,
         "net_vs_experiment_spend_usd": business.net_vs_experiment_spend_usd,
         "roi_vs_experiment_spend": business.roi_vs_experiment_spend or "",
